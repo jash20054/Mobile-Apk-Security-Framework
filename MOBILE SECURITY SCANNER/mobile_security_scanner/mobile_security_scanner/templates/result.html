@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Report — SecureAPK</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #050b18;
+            --bg-secondary: #0a1628;
+            --bg-card: rgba(15, 25, 50, 0.85);
+            --bg-glass: rgba(10, 20, 45, 0.6);
+            --border: rgba(56, 189, 248, 0.12);
+            --border-hover: rgba(56, 189, 248, 0.35);
+            --accent-blue: #38bdf8;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #475569;
+            --font-main: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            background: var(--bg-primary);
+            font-family: var(--font-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(56,189,248,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56,189,248,0.025) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none; z-index: 0;
+        }
+        .blob { position: fixed; border-radius: 50%; filter: blur(130px); opacity: 0.08; pointer-events: none; z-index: 0; }
+        .blob-1 { width: 700px; height: 700px; background: #38bdf8; top: -300px; left: -200px; }
+        .blob-2 { width: 500px; height: 500px; background: #8b5cf6; bottom: -200px; right: -150px; }
+        /* ── Navbar ── */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 40px; height: 64px;
+            background: rgba(5,11,24,0.85); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 18px; font-weight: 700; color: var(--text-primary);
+            text-decoration: none;
+        }
+        .nav-brand .logo-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .nav-right { display: flex; align-items: center; gap: 12px; }
+        .nav-chip {
+            display: flex; align-items: center; gap: 7px;
+            padding: 6px 14px; border-radius: 20px;
+            background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25);
+            color: #10b981; font-size: 12px; font-weight: 600;
+        }
+        /* ── Layout ── */
+        .page-wrapper {
+            position: relative; z-index: 1;
+            max-width: 1400px; margin: 0 auto;
+            padding: 88px 32px 60px;
+        }
+        /* ── Page header ── */
+        .report-header {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            flex-wrap: wrap; gap: 20px; margin-bottom: 40px;
+            padding: 32px 36px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 20px; backdrop-filter: blur(20px);
+        }
+        .report-header-left h1 {
+            font-size: 26px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;
+        }
+        .report-header-left .sub {
+            font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+        }
+        .report-header-left .sub .dot { color: var(--text-muted); }
+        .report-header-left .sub .hash {
+            font-family: var(--font-mono); font-size: 11px; color: var(--accent-blue);
+            background: rgba(56,189,248,0.08); padding: 2px 8px; border-radius: 5px;
+        }
+        .report-header-right { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 20px; border-radius: 12px;
+            font-size: 14px; font-weight: 600; text-decoration: none;
+            transition: all 0.25s; cursor: pointer; border: none; font-family: var(--font-main);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: white; box-shadow: 0 4px 20px rgba(14,165,233,0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(14,165,233,0.45); }
+        .btn-secondary {
+            background: rgba(56,189,248,0.08); color: var(--accent-blue);
+            border: 1px solid rgba(56,189,248,0.25);
+        }
+        .btn-secondary:hover { background: rgba(56,189,248,0.15); border-color: var(--accent-blue); transform: translateY(-2px); }
+        .btn-outline {
+            background: rgba(255,255,255,0.04); color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+        .btn-outline:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); transform: translateY(-2px); }
+        /* ── KPI summary bar ── */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px; margin-bottom: 32px;
+        }
+        .kpi-card {
+            padding: 22px 24px; border-radius: 18px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+            position: relative; overflow: hidden;
+        }
+        .kpi-card::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; border-radius: 18px 18px 0 0;
+        }
+        .kpi-card.blue::after  { background: linear-gradient(90deg, #38bdf8, #8b5cf6); }
+        .kpi-card.green::after { background: linear-gradient(90deg, #10b981, #06b6d4); }
+        .kpi-card.orange::after{ background: linear-gradient(90deg, #f59e0b, #ef4444); }
+        .kpi-card.red::after   { background: linear-gradient(90deg, #ef4444, #8b5cf6); }
+        .kpi-card.purple::after{ background: linear-gradient(90deg, #8b5cf6, #06b6d4); }
+        .kpi-card:hover { border-color: var(--border-hover); transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+        .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
+        .kpi-value { font-size: 30px; font-weight: 800; color: var(--text-primary); line-height: 1; margin-bottom: 6px; }
+        .kpi-value.mono { font-family: var(--font-mono); font-size: 22px; }
+        .kpi-sub { font-size: 12px; color: var(--text-muted); }
+        .kpi-icon { position: absolute; top: 18px; right: 18px; font-size: 22px; opacity: 0.35; }
+        /* ── Section headers ── */
+        .section-label {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 1.5px; color: var(--text-muted);
+            margin-bottom: 16px; margin-top: 36px;
+        }
+        .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+        /* ── Main grid ── */
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+        }
+        .col-8 { grid-column: span 8; }
+        .col-4 { grid-column: span 4; }
+        .col-6 { grid-column: span 6; }
+        .col-12 { grid-column: span 12; }
+        @media(max-width:1100px){ .col-8,.col-4,.col-6 { grid-column: span 12; } }
+        /* ── Cards ── */
+        .card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 20px; backdrop-filter: blur(16px);
+            overflow: hidden; transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .card:hover { border-color: rgba(56,189,248,0.2); box-shadow: 0 4px 30px rgba(0,0,0,0.3); }
+        .card-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 20px 24px 0;
+        }
+        .card-head h3 {
+            font-size: 15px; font-weight: 700; color: var(--text-primary);
+            display: flex; align-items: center; gap: 9px;
+        }
+        .card-head h3 .head-icon { font-size: 16px; }
+        .card-body { padding: 20px 24px 24px; }
+        /* ── Info rows ── */
+        .info-row {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            padding: 11px 0; border-bottom: 1px solid rgba(56,189,248,0.07);
+            font-size: 13px; gap: 12px;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-label { color: var(--text-muted); font-weight: 500; flex-shrink: 0; }
+        .info-value { color: var(--text-primary); text-align: right; word-break: break-all; max-width: 65%; }
+        .info-value.mono { font-family: var(--font-mono); font-size: 11px; color: var(--accent-blue); }
+        /* ── Score ring ── */
+        .score-wrap { display: flex; flex-direction: column; align-items: center; padding: 12px 0 20px; }
+        .score-ring-outer {
+            position: relative; width: 140px; height: 140px; margin-bottom: 14px;
+        }
+        .score-ring-outer svg { transform: rotate(-90deg); }
+        .score-ring-outer .score-text {
+            position: absolute; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+        .score-ring-outer .score-num { font-size: 32px; font-weight: 800; color: var(--text-primary); }
+        .score-ring-outer .score-denom { font-size: 12px; color: var(--text-muted); }
+        .score-label-txt { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+        /* ── Progress bar ── */
+        .prog-wrap { margin-bottom: 14px; }
+        .prog-header { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+        .prog-track { height: 7px; border-radius: 10px; background: rgba(255,255,255,0.06); overflow: hidden; }
+        .prog-fill { height: 100%; border-radius: 10px; transition: width 1.2s cubic-bezier(.25,.8,.25,1); }
+        .prog-fill.blue   { background: linear-gradient(90deg, #38bdf8, #8b5cf6); }
+        .prog-fill.green  { background: linear-gradient(90deg, #10b981, #06b6d4); }
+        .prog-fill.orange { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+        /* ── Severity badges ── */
+        .badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700;
+            letter-spacing: 0.5px; text-transform: uppercase;
+        }
+        .badge-high   { background: rgba(239,68,68,0.12);  color: #f87171;  border: 1px solid rgba(239,68,68,0.25); }
+        .badge-medium,
+        .badge-warning{ background: rgba(245,158,11,0.12); color: #fbbf24;  border: 1px solid rgba(245,158,11,0.25); }
+        .badge-low    { background: rgba(16,185,129,0.12); color: #34d399;  border: 1px solid rgba(16,185,129,0.25); }
+        .badge-info   { background: rgba(56,189,248,0.12); color: #7dd3fc;  border: 1px solid rgba(56,189,248,0.25); }
+        .badge-skip   { background: rgba(148,163,184,0.1); color: #94a3b8;  border: 1px solid rgba(148,163,184,0.2); }
+        .badge-success{ background: rgba(16,185,129,0.12); color: #34d399;  border: 1px solid rgba(16,185,129,0.25); }
+        /* ── Issue items ── */
+        .issue-item {
+            padding: 12px 14px; border-radius: 12px;
+            background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05);
+            margin-bottom: 8px; transition: background 0.2s, border-color 0.2s;
+        }
+        .issue-item:hover { background: rgba(56,189,248,0.05); border-color: rgba(56,189,248,0.15); }
+        .issue-item:last-child { margin-bottom: 0; }
+        .issue-top { display: flex; align-items: flex-start; gap: 10px; }
+        .issue-title { font-size: 13px; color: var(--text-primary); font-weight: 500; line-height: 1.4; }
+        .issue-desc { font-size: 12px; color: var(--text-muted); margin-top: 5px; line-height: 1.5; }
+        .issue-files { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+        /* ── Tags / chips ── */
+        .tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 8px; border-radius: 6px; margin: 3px;
+            font-size: 11px; font-weight: 500;
+            background: rgba(56,189,248,0.08); color: #7dd3fc;
+            border: 1px solid rgba(56,189,248,0.15);
+            font-family: var(--font-mono);
+            transition: background 0.2s;
+        }
+        .tag:hover { background: rgba(56,189,248,0.14); }
+        /* ── Finding rows (network) ── */
+        .finding-item {
+            border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);
+            padding: 14px 16px; margin-bottom: 10px;
+            background: rgba(255,255,255,0.02);
+        }
+        .finding-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+        .finding-url {
+            font-family: var(--font-mono); font-size: 11px; color: #94a3b8;
+            padding: 2px 6px; background: rgba(0,0,0,0.2); border-radius: 4px;
+            display: inline-block; margin: 2px; word-break: break-all;
+        }
+        /* ── Risk badge (large) ── */
+        .risk-badge-lg {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            padding: 16px 24px; border-radius: 14px; font-size: 18px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1px; margin-top: 14px;
+        }
+        .risk-low    { background: rgba(16,185,129,0.12);  color: #34d399;  border: 1px solid rgba(16,185,129,0.3); }
+        .risk-medium { background: rgba(245,158,11,0.12);  color: #fbbf24;  border: 1px solid rgba(245,158,11,0.3); }
+        .risk-high   { background: rgba(239,68,68,0.12);   color: #f87171;  border: 1px solid rgba(239,68,68,0.3); }
+        .risk-unknown{ background: rgba(148,163,184,0.1);  color: #94a3b8;  border: 1px solid rgba(148,163,184,0.2); }
+        /* ── Dynamic skipped ── */
+        .skipped-box {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 36px 24px; text-align: center; gap: 12px;
+        }
+        .skipped-box .skip-icon { font-size: 40px; opacity: 0.4; }
+        .skipped-box .skip-title { font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+        .skipped-box .skip-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; max-width: 300px; }
+        /* ── Status pill ── */
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+        }
+        .status-pill.ok     { background: rgba(16,185,129,0.1); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
+        .status-pill.fail   { background: rgba(239,68,68,0.1);  color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+        .status-pill.skip   { background: rgba(148,163,184,0.08); color: #94a3b8; border: 1px solid rgba(148,163,184,0.18); }
+        .status-pill .dot   { width: 7px; height: 7px; border-radius: 50%; }
+        .status-pill.ok .dot { background: #34d399; animation: pulse 2s infinite; }
+        .status-pill.fail .dot { background: #f87171; }
+        .status-pill.skip .dot { background: #94a3b8; }
+        @keyframes pulse { 0%,100%{opacity:1;}50%{opacity:0.5;} }
+        /* ── Empty state ── */
+        .empty-state { padding: 30px 24px; text-align: center; color: var(--text-muted); font-size: 13px; }
+        /* ── Footer ── */
+        .page-footer { margin-top: 50px; text-align: center; color: var(--text-muted); font-size: 12px; }
+        /* ── Responsive ── */
+        @media(max-width:768px){
+            .navbar { padding: 0 20px; }
+            .page-wrapper { padding: 80px 16px 48px; }
+            .report-header { flex-direction: column; padding: 24px 20px; }
+            .kpi-row { grid-template-columns: 1fr 1fr; }
+        }
+        @media(max-width:480px){ .kpi-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <a href="/" class="nav-brand">
+        <div class="logo-icon">🛡</div>
+        SecureAPK
+    </a>
+    <div class="nav-right">
+        <div class="nav-chip"><div style="width:8px;height:8px;border-radius:50%;background:#10b981;"></div> Scan Complete</div>
+        <a href="/" class="btn btn-outline" style="padding:6px 14px; font-size:13px;">
+            <i class="fas fa-plus"></i> New Scan
+        </a>
+    </div>
+</nav>
+
+<div class="page-wrapper">
+
+    <!-- Page header -->
+    <div class="report-header">
+        <div class="report-header-left">
+            <h1><i class="fas fa-shield-halved" style="color:#38bdf8; margin-right:10px;"></i>Security Analysis Report</h1>
+            <div class="sub">
+                <span>{{ report.file_name }}</span>
+                <span class="dot">·</span>
+                <span>{{ report.timestamp }}</span>
+                {% if report.sha256 %}
+                <span class="dot">·</span>
+                <span class="hash">{{ report.sha256[:16] }}…</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="report-header-right">
+            <a href="/download/{{ pdf_name }}" class="btn btn-primary">
+                <i class="fas fa-file-pdf"></i> Download PDF
+            </a>
+            <a href="/download/{{ report_name }}" class="btn btn-secondary">
+                <i class="fas fa-code"></i> JSON Report
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI row -->
+    <div class="kpi-row">
+        <div class="kpi-card blue">
+            <div class="kpi-icon">🛡</div>
+            <div class="kpi-label">Security Score</div>
+            {% if report.static_analysis.status == "success" and report.static_analysis.security_score is not none and report.static_analysis.security_score != "N/A" %}
+            <div class="kpi-value">{{ report.static_analysis.security_score | float | round | int }}<span style="font-size:16px;color:var(--text-muted);font-weight:400;">/100</span></div>
+            {% else %}
+            <div class="kpi-value" style="font-size:22px;color:var(--text-muted);">N/A</div>
+            {% endif %}
+            <div class="kpi-sub">MobSF Rating</div>
+        </div>
+        <div class="kpi-card orange">
+            <div class="kpi-icon">⚠️</div>
+            <div class="kpi-label">Avg CVSS</div>
+            {% if report.static_analysis.status == "success" and report.static_analysis.average_cvss is not none and report.static_analysis.average_cvss != "N/A" %}
+            <div class="kpi-value">{{ "%.1f" | format(report.static_analysis.average_cvss | float) }}</div>
+            {% else %}
+            <div class="kpi-value" style="font-size:22px;color:var(--text-muted);">N/A</div>
+            {% endif %}
+            <div class="kpi-sub">Vulnerability Severity</div>
+        </div>
+        <div class="kpi-card red">
+            <div class="kpi-icon">🔐</div>
+            <div class="kpi-label">Dangerous Permissions</div>
+            {% if report.static_analysis.status == "success" %}
+            <div class="kpi-value">{{ report.static_analysis.dangerous_permissions | length }}</div>
+            {% else %}
+            <div class="kpi-value" style="font-size:22px;color:var(--text-muted);">—</div>
+            {% endif %}
+            <div class="kpi-sub">Risky Access Rights</div>
+        </div>
+        <div class="kpi-card purple">
+            <div class="kpi-icon">👁</div>
+            <div class="kpi-label">Trackers</div>
+            {% if report.static_analysis.status == "success" %}
+            <div class="kpi-value">{{ report.static_analysis.trackers }}</div>
+            {% else %}
+            <div class="kpi-value" style="font-size:22px;color:var(--text-muted);">—</div>
+            {% endif %}
+            <div class="kpi-sub">Ad/Analytics SDKs</div>
+        </div>
+        <div class="kpi-card green">
+            <div class="kpi-icon">🌐</div>
+            <div class="kpi-label">Network Risk</div>
+            {% if report.api_testing.status == "completed" %}
+            <div class="kpi-value" style="font-size:22px;">{{ report.api_testing.severity }}</div>
+            {% else %}
+            <div class="kpi-value" style="font-size:22px;color:var(--text-muted);">—</div>
+            {% endif %}
+            <div class="kpi-sub">API / HTTP Exposure</div>
+        </div>
+    </div>
+
+
+    <!-- Section: App Identity + Score -->
+    <div class="section-label"><i class="fas fa-magnifying-glass-chart"></i> Static Analysis</div>
+    <div class="main-grid">
+
+        <!-- File info card -->
+        <div class="card col-4">
+            <div class="card-head">
+                <h3><span class="head-icon">📄</span> File Information</h3>
+                <span class="status-pill skip"><div class="dot"></div> Scanned</span>
+            </div>
+            <div class="card-body">
+                <div class="info-row">
+                    <span class="info-label">File Name</span>
+                    <span class="info-value" style="font-size:12px;">{{ report.file_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Scanned At</span>
+                    <span class="info-value" style="font-size:12px;">{{ report.timestamp }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">SHA256</span>
+                    <span class="info-value mono">{{ report.sha256[:20] }}…</span>
+                </div>
+                {% if report.static_analysis.status == "success" %}
+                <div class="info-row">
+                    <span class="info-label">App Name</span>
+                    <span class="info-value">{{ report.static_analysis.app_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Package</span>
+                    <span class="info-value" style="font-size:12px; font-family:var(--font-mono);">{{ report.static_analysis.package_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Version</span>
+                    <span class="info-value">{{ report.static_analysis.version_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Min SDK</span>
+                    <span class="info-value">{{ report.static_analysis.min_sdk }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Target SDK</span>
+                    <span class="info-value">{{ report.static_analysis.target_sdk }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Security score card -->
+        <div class="card col-4">
+            <div class="card-head">
+                <h3><span class="head-icon">📊</span> Security Score</h3>
+            </div>
+            <div class="card-body">
+                {# FIX Bug 8: only render ring when score is a real number, not None/"N/A" #}
+                {% if report.static_analysis.status == "success" and report.static_analysis.security_score is not none and report.static_analysis.security_score != "N/A" %}
+                {% set score = report.static_analysis.security_score | float | round | int %}
+                <div class="score-wrap">
+                    <div class="score-ring-outer">
+                        <svg width="140" height="140" viewBox="0 0 140 140">
+                            <circle cx="70" cy="70" r="58" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10"/>
+                            <circle cx="70" cy="70" r="58" fill="none"
+                                stroke="url(#scoreGrad)" stroke-width="10"
+                                stroke-linecap="round"
+                                stroke-dasharray="{{ (score / 100 * 364.4) | round(1) }} 364.4"/>
+                            <defs>
+                                <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#10b981"/>
+                                    <stop offset="50%" style="stop-color:#f59e0b"/>
+                                    <stop offset="100%" style="stop-color:#ef4444"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="score-text">
+                            <div class="score-num">{{ score }}</div>
+                            <div class="score-denom">/100</div>
+                        </div>
+                    </div>
+                    <div class="score-label-txt">
+                        {% if score >= 80 %}🟢 Strong Security
+                        {% elif score >= 60 %}🟡 Moderate Risk
+                        {% elif score >= 40 %}🟠 High Concern
+                        {% else %}🔴 Critical Risk
+                        {% endif %}
+                    </div>
+                </div>
+                <div style="margin-top:10px;">
+                    <div class="prog-wrap">
+                        {% set cvss_val = report.static_analysis.average_cvss %}
+                        <div class="prog-header">
+                            <span>CVSS Score</span>
+                            <span>{% if cvss_val is not none and cvss_val != "N/A" %}{{ "%.1f"|format(cvss_val|float) }}{% else %}N/A{% endif %}</span>
+                        </div>
+                        <div class="prog-track">
+                            <div class="prog-fill orange" id="cvssBar"
+                                 style="width:{% if cvss_val is not none and cvss_val != 'N/A' %}{{ [cvss_val|float * 10, 100]|min }}%{% else %}0%{% endif %};"></div>
+                        </div>
+                    </div>
+                    <div class="prog-wrap">
+                        <div class="prog-header"><span>Security Score</span><span>{{ score }}/100</span></div>
+                        <div class="prog-track"><div class="prog-fill blue" id="scoreBar" style="width:0%;"></div></div>
+                    </div>
+                </div>
+                {% elif report.static_analysis.status == "failed" %}
+                <div class="skipped-box">
+                    <div class="skip-icon">❌</div>
+                    <div class="skip-title">Analysis Failed</div>
+                    <div class="skip-desc">{{ report.static_analysis.reason }}</div>
+                </div>
+                {% else %}
+                <div class="skipped-box">
+                    <div class="skip-icon">⏭</div>
+                    <div class="skip-title">Skipped</div>
+                    <div class="skip-desc">{{ report.static_analysis.get('reason','') }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Dangerous permissions -->
+        <div class="card col-4">
+            <div class="card-head">
+                <h3><span class="head-icon">🔐</span> Dangerous Permissions</h3>
+                {% if report.static_analysis.status == "success" %}
+                <span class="badge badge-high">{{ report.static_analysis.dangerous_permissions | length }} found</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if report.static_analysis.status == "success" %}
+                    {% if report.static_analysis.dangerous_permissions %}
+                        {% for perm in report.static_analysis.dangerous_permissions %}
+                        <span class="tag"><i class="fas fa-triangle-exclamation" style="font-size:9px; color:#f87171;"></i> {{ perm }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state"><i class="fas fa-check-circle" style="color:#10b981; font-size:24px; display:block; margin-bottom:8px;"></i>No dangerous permissions detected</div>
+                    {% endif %}
+                {% else %}
+                <div class="empty-state">Static analysis not available</div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Manifest + Code issues -->
+    {% if report.static_analysis.status == "success" %}
+    <div class="main-grid" style="margin-top:20px;">
+
+        <!-- Security findings (from scorecard: manifest + code + permissions etc) -->
+        <div class="card col-6">
+            <div class="card-head">
+                <h3><span class="head-icon">📋</span> Security Findings</h3>
+                {% if report.static_analysis.manifest_issues %}
+                <span class="badge badge-medium">{{ report.static_analysis.manifest_issues | length }} items</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if report.static_analysis.manifest_issues %}
+                    {% for issue in report.static_analysis.manifest_issues %}
+                    <div class="issue-item">
+                        <div class="issue-top">
+                            {% if issue.severity == "HIGH" %}
+                            <span class="badge badge-high">{{ issue.severity }}</span>
+                            {% elif issue.severity in ["WARNING","MEDIUM"] %}
+                            <span class="badge badge-medium">{{ issue.severity }}</span>
+                            {% elif issue.severity == "INFO" %}
+                            <span class="badge badge-info">{{ issue.severity }}</span>
+                            {% else %}
+                            <span class="badge badge-skip">{{ issue.severity }}</span>
+                            {% endif %}
+                            <div class="issue-title">{{ issue.title }}</div>
+                        </div>
+                        {% if issue.description %}
+                        <div class="issue-desc">{{ issue.description[:120] }}{% if issue.description|length > 120 %}…{% endif %}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="empty-state"><i class="fas fa-check-circle" style="color:#10b981; font-size:24px; display:block; margin-bottom:8px;"></i>No security findings detected</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Code analysis issues -->
+        <div class="card col-6">
+            <div class="card-head">
+                <h3><span class="head-icon">🔍</span> Code Analysis Issues</h3>
+                {% if report.static_analysis.code_issues %}
+                <span class="badge badge-medium">{{ report.static_analysis.code_issues | length }} rules</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if report.static_analysis.code_issues %}
+                    {% for issue in report.static_analysis.code_issues %}
+                    <div class="issue-item">
+                        <div class="issue-top">
+                            {% set sev = issue.severity | upper %}
+                            {% if sev == "HIGH" %}
+                            <span class="badge badge-high">{{ sev }}</span>
+                            {% elif sev in ["MEDIUM","WARNING"] %}
+                            <span class="badge badge-medium">{{ sev }}</span>
+                            {% elif sev == "INFO" %}
+                            <span class="badge badge-info">{{ sev }}</span>
+                            {% elif sev == "LOW" %}
+                            <span class="badge badge-low">{{ sev }}</span>
+                            {% else %}
+                            <span class="badge badge-skip">{{ sev }}</span>
+                            {% endif %}
+                            <div>
+                                <div class="issue-title">{{ issue.description }}</div>
+                                <div class="issue-files"><i class="fas fa-file-code" style="margin-right:4px;"></i>{{ issue.files_count }} file(s) affected · Rule: <span style="font-family:var(--font-mono); font-size:11px;">{{ issue.rule }}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="empty-state"><i class="fas fa-check-circle" style="color:#10b981; font-size:24px; display:block; margin-bottom:8px;"></i>No code issues found</div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+    {% endif %}
+
+
+    <!-- Section: Dynamic + Network -->
+    <div class="section-label"><i class="fas fa-network-wired"></i> Dynamic Analysis &amp; Network</div>
+    <div class="main-grid">
+
+        <!-- Dynamic analysis -->
+        <div class="card col-6">
+            <div class="card-head">
+                <h3><span class="head-icon">⚙️</span> Dynamic Analysis</h3>
+                {% if report.dynamic_analysis.status == "success" %}
+                <span class="status-pill ok"><div class="dot"></div> Complete</span>
+                {% elif report.dynamic_analysis.status == "skipped" %}
+                <span class="status-pill skip"><div class="dot"></div> Skipped</span>
+                {% else %}
+                <span class="status-pill fail"><div class="dot"></div> {{ report.dynamic_analysis.status }}</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if report.dynamic_analysis.status == "success" %}
+                <p style="color:var(--text-secondary); font-size:13px; line-height:1.6;">{{ report.dynamic_analysis.output }}</p>
+                {% else %}
+                <div class="skipped-box">
+                    <div class="skip-icon">📱</div>
+                    <div class="skip-title">Dynamic Analysis Unavailable</div>
+                    <div class="skip-desc">{{ report.dynamic_analysis.reason }}</div>
+                    <div style="margin-top:12px;">
+                        <span class="badge badge-skip"><i class="fas fa-info-circle"></i> Requires Frida + Android device</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- API / Network testing -->
+        <div class="card col-6">
+            <div class="card-head">
+                <h3><span class="head-icon">🌐</span> API / Network Testing</h3>
+                {% if report.api_testing.status == "completed" %}
+                {% set sev = report.api_testing.severity | lower %}
+                {% if sev == "high" %}
+                <span class="status-pill fail"><div class="dot"></div> High Risk</span>
+                {% elif sev == "medium" %}
+                <span class="badge badge-medium">Medium Risk</span>
+                {% else %}
+                <span class="status-pill ok"><div class="dot"></div> Low Risk</span>
+                {% endif %}
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if report.api_testing.status == "completed" %}
+                    {% for finding in report.api_testing.findings %}
+                    <div class="finding-item">
+                        <div class="finding-title">{{ finding.issue }}</div>
+                        {% if finding.detail %}
+                            {% for d in finding.detail %}
+                            <span class="finding-url">{{ d }}</span>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    {% set sev = report.api_testing.severity | lower %}
+                    {% if sev == "high" %}
+                    <div class="risk-badge-lg risk-high"><i class="fas fa-radiation"></i> HIGH RISK</div>
+                    {% elif sev == "medium" %}
+                    <div class="risk-badge-lg risk-medium"><i class="fas fa-triangle-exclamation"></i> MEDIUM RISK</div>
+                    {% elif sev == "low" %}
+                    <div class="risk-badge-lg risk-low"><i class="fas fa-shield-check"></i> LOW RISK</div>
+                    {% else %}
+                    <div class="risk-badge-lg risk-unknown"><i class="fas fa-circle-question"></i> UNKNOWN</div>
+                    {% endif %}
+
+                {% elif report.api_testing.status == "failed" %}
+                <div class="skipped-box">
+                    <div class="skip-icon">❌</div>
+                    <div class="skip-title">Analysis Failed</div>
+                    <div class="skip-desc">{{ report.api_testing.reason }}</div>
+                </div>
+                {% else %}
+                <div class="empty-state">Status: {{ report.api_testing.status }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Action bar -->
+    <div style="display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:48px; padding:32px; background:var(--bg-card); border:1px solid var(--border); border-radius:20px; backdrop-filter:blur(16px);">
+        <a href="/download/{{ pdf_name }}" class="btn btn-primary" style="font-size:15px; padding:13px 28px;">
+            <i class="fas fa-file-pdf"></i> Download PDF Report
+        </a>
+        <a href="/download/{{ report_name }}" class="btn btn-secondary" style="font-size:15px; padding:13px 28px;">
+            <i class="fas fa-code"></i> Download JSON Report
+        </a>
+        <a href="/" class="btn btn-outline" style="font-size:15px; padding:13px 28px;">
+            <i class="fas fa-arrow-left"></i> Scan Another APK
+        </a>
+    </div>
+
+    <div class="page-footer">SecureAPK Platform · Flask · MobSF · ReportLab</div>
+
+</div>
+
+
+<script>
+    // Animate progress bars on load
+    document.addEventListener('DOMContentLoaded', () => {
+        // FIX Bug 8: read target widths from inline style (set in Jinja2) instead of
+        // parsing DOM text — avoids "N/A".parse → NaN → 0 rendering.
+        const scoreBar = document.getElementById('scoreBar');
+        const cvssBar  = document.getElementById('cvssBar');
+
+        if (scoreBar) {
+            {% if report.static_analysis.status == "success" and report.static_analysis.security_score is not none and report.static_analysis.security_score != "N/A" %}
+            const scoreTarget = {{ report.static_analysis.security_score | float | round | int }};
+            {% else %}
+            const scoreTarget = 0;
+            {% endif %}
+            setTimeout(() => { scoreBar.style.width = Math.min(scoreTarget, 100) + '%'; }, 200);
+        }
+        if (cvssBar) {
+            // cvssBar width is already set inline by Jinja2; just animate from 0
+            const cvssTarget = parseFloat(cvssBar.style.width) || 0;
+            cvssBar.style.width = '0%';
+            setTimeout(() => { cvssBar.style.width = cvssTarget + '%'; }, 400);
+        }
+
+        // Animate KPI values counting up
+        document.querySelectorAll('.kpi-value').forEach(el => {
+            const num = parseInt(el.textContent);
+            if (!isNaN(num) && num > 0) {
+                let start = 0;
+                const duration = 800;
+                const step = Math.ceil(num / (duration / 16));
+                const suffix = el.innerHTML.includes('/100') ? '<span style="font-size:16px;color:var(--text-muted);font-weight:400;">/100</span>' : '';
+                const timer = setInterval(() => {
+                    start = Math.min(start + step, num);
+                    el.innerHTML = start + suffix;
+                    if (start >= num) clearInterval(timer);
+                }, 16);
+            }
+        });
+
+        // Stagger card animations
+        document.querySelectorAll('.card, .kpi-card').forEach((card, i) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = `opacity 0.5s ease ${i * 0.06}s, transform 0.5s ease ${i * 0.06}s, border-color 0.3s, box-shadow 0.3s`;
+            setTimeout(() => {
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 50 + i * 60);
+        });
+    });
+</script>
+</body>
+</html>

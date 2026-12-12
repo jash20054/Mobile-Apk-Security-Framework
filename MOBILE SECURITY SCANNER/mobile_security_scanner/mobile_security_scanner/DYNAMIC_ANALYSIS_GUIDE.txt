@@ -1,0 +1,419 @@
+================================================================
+     DYNAMIC ANALYSIS GUIDE — MOBILE SECURITY SCANNER
+================================================================
+
+WHAT IS DYNAMIC ANALYSIS?
+--------------------------
+Static analysis reads the APK file without running it.
+Dynamic analysis actually RUNS the app on a live Android
+device or emulator while Frida (a security tool) hooks into
+it in real-time to capture:
+
+  - All network traffic (including HTTPS after decryption)
+  - Sensitive data accessed at runtime (passwords, tokens, keys)
+  - Crypto operations (which algorithms, which keys)
+  - SQLite database reads/writes
+  - File system access
+  - Clipboard reads
+  - Frida-based API hooking results
+  - Runtime permissions actually used
+  - Activity/service/receiver lifecycle events
+
+WHY IS IT SHOWING "DYNAMIC ANALYSIS UNAVAILABLE"?
+---------------------------------------------------
+Dynamic analysis requires a LIVE Android environment.
+Currently your machine has:
+
+  OK   Frida 17.9.10         (Python library - already installed)
+  OK   frida-tools 14.8.2    (CLI tools - already installed)
+  MISSING  Android emulator or physical Android device
+  MISSING  ADB (Android Debug Bridge)
+  MISSING  frida-server running on the Android device
+
+You need ONE of the options below to fix this.
+
+
+================================================================
+OPTION A — ANDROID EMULATOR (Recommended, Free, No Phone Needed)
+================================================================
+
+STEP A1 — Install Android Studio
+----------------------------------
+1. Download from: https://developer.android.com/studio
+   (file is about 1 GB)
+
+2. Run the installer, keep all defaults, click Next through everything
+
+3. When Android Studio opens for the first time:
+   - Click "More Actions" (or SDK Manager icon)
+   - Go to "SDK Tools" tab
+   - Make sure these are checked:
+       [x] Android SDK Platform-Tools   <-- gives you ADB
+       [x] Android Emulator
+   - Click Apply -> OK
+   - Wait for download to finish
+
+
+STEP A2 — Add ADB to your PATH
+--------------------------------
+ADB (Android Debug Bridge) is the tool that lets your PC
+talk to the Android emulator/device.
+
+1. Open PowerShell and run this ONCE:
+
+   [Environment]::SetEnvironmentVariable(
+     "Path",
+     [Environment]::GetEnvironmentVariable("Path","User") + ";$env:LOCALAPPDATA\Android\Sdk\platform-tools",
+     "User"
+   )
+
+2. Close PowerShell and open a NEW one
+
+3. Test it works:
+   adb version
+
+   You should see: Android Debug Bridge version 1.x.x
+
+
+STEP A3 — Create a Virtual Device (AVD)
+-----------------------------------------
+IMPORTANT: You MUST use API 27 or lower with "Google APIs"
+image (NOT "Google Play"). Google Play images block root
+access and Frida cannot run on them.
+
+1. In Android Studio click "More Actions" -> "Virtual Device Manager"
+2. Click "Create Device"
+3. Select phone: Pixel 3a  (or any phone)
+4. Click "Next"
+5. On the system image screen:
+   - Select tab: "Other Images"  (not Recommended)
+   - Find: Oreo | API Level 27 | x86 | Google APIs
+     (make sure it says "Google APIs" NOT "Google Play")
+   - Click Download next to it if not downloaded
+   - Select it, click Next
+6. Name it something like: Pixel3a_API27
+7. Click Finish
+
+
+STEP A4 — Start the Emulator
+------------------------------
+Option 1 (Android Studio UI):
+  Virtual Device Manager -> click the Play button (▶)
+
+Option 2 (Command line):
+  %LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe -avd Pixel3a_API27 -writable-system
+
+Wait for the emulator to fully boot (you see the home screen).
+
+Confirm it is visible to ADB:
+  adb devices
+
+Output should show something like:
+  List of devices attached
+  emulator-5554   device
+
+If it shows "unauthorized" tap "Allow" on the emulator screen.
+
+
+STEP A5 — Download frida-server
+---------------------------------
+Your installed Frida version is: 17.9.10
+Your emulator CPU is: x86 (standard Android Studio emulator)
+
+1. Go to: https://github.com/frida/frida/releases/tag/17.9.10
+
+2. Download: frida-server-17.9.10-android-x86.xz
+
+3. Extract it using 7-Zip (right-click -> 7-Zip -> Extract Here)
+   You will get a file named: frida-server-17.9.10-android-x86
+   (no extension)
+
+
+STEP A6 — Push frida-server to Emulator and Start It
+------------------------------------------------------
+Open PowerShell and run these commands one by one:
+
+adb root
+  adb push frida-server-17.9.10-android-x86 /data/local/tmp/frida-server
+  adb shell chmod 755 /data/local/tmp/frida-server
+  adb shell "/data/local/tmp/frida-server &"  adb root
+  adb push frida-server-17.9.10-android-x86 /data/local/tmp/frida-server
+  adb shell chmod 755 /data/local/tmp/frida-server
+  adb shell "/data/local/tmp/frida-server &"
+
+Verify it is running - open a NEW PowerShell tab and run:
+
+  frida-ps -U
+
+You should see a list of Android process names like:
+  PID  Name
+  ---- ----
+   123 com.android.launcher3
+   456 system_server
+   ...
+
+If you see that list, Frida is working perfectly.
+
+NOTE: You must repeat STEP A6 every time you restart the emulator.
+      The emulator does NOT save frida-server between restarts.
+      Tip: make a batch file to do it in one click (see end of guide).
+
+
+================================================================
+OPTION B — GENYMOTION (Easiest, Root Already Enabled)
+================================================================
+
+Genymotion is a pre-built Android emulator with root enabled
+by default. No rooting steps needed.
+
+1. Go to: https://www.genymotion.com/product-desktop/
+2. Create a free account
+3. Download and install Genymotion Desktop (Personal Use - Free)
+4. Open Genymotion -> Add -> create a virtual device
+   Choose: Samsung Galaxy S8 - Android 8.0 (or any Android 8)
+5. Start the virtual device
+
+Then do STEP A2, A5, and A6 above (same steps, same frida-server).
+For Genymotion the CPU is also x86, so use the same frida-server file.
+
+
+================================================================
+OPTION C — PHYSICAL ANDROID PHONE (Requires Rooted Phone)
+================================================================
+
+This requires rooting your phone, which differs per device.
+Use this option only if you already have a rooted phone.
+
+STEP C1 — Enable USB Debugging
+--------------------------------
+On the phone:
+1. Settings -> About Phone
+2. Tap "Build Number" 7 times quickly
+3. Go back -> Developer Options
+4. Enable "USB Debugging"
+5. Connect phone to PC with USB cable
+6. Run: adb devices
+7. On your phone, tap "Allow" when asked to trust this computer
+
+STEP C2 — Download correct frida-server for your phone
+--------------------------------------------------------
+Check your phone's CPU architecture:
+  adb shell getprop ro.product.cpu.abi
+
+Most modern phones return: arm64-v8a
+Older phones may return: armeabi-v7a
+
+Download matching frida-server from github.com/frida/frida/releases:
+  arm64-v8a  ->  frida-server-17.9.10-android-arm64.xz
+  armeabi-v7a -> frida-server-17.9.10-android-arm.xz
+
+STEP C3 — Push and Start frida-server
+---------------------------------------
+  adb push frida-server-17.9.10-android-arm64 /data/local/tmp/frida-server
+  adb shell su -c "chmod 755 /data/local/tmp/frida-server"
+  adb shell su -c "/data/local/tmp/frida-server &"
+
+  frida-ps -U    <-- verify it works
+
+
+================================================================
+RUNNING DYNAMIC ANALYSIS IN MOBSF
+================================================================
+
+Once your emulator/device is running with frida-server active:
+
+METHOD 1 — MobSF Web Interface (Easiest)
+------------------------------------------
+1. Make sure MobSF is running: http://127.0.0.1:8000
+
+2. First time only - click "Dynamic Analysis" in the top nav
+   then click "MobSFy Android Runtime"
+   This patches the emulator with MobSF's interception tools.
+   Wait for it to complete (about 30 seconds).
+
+3. Click "Dynamic Analysis" in the top nav again
+4. Upload your APK using the Dynamic Analysis upload form
+5. Click "Start Dynamic Analysis"
+6. The APK will install and launch on the emulator automatically
+7. NOW INTERACT WITH THE APP for 2-5 minutes:
+     - Open different screens
+     - Tap buttons
+     - Log in / sign up if applicable
+     - Use main features
+     The more you interact, the more traffic Frida captures.
+8. Click "Stop Dynamic Analysis"
+9. MobSF generates and shows the dynamic report automatically
+
+METHOD 2 — MobSF REST API (Programmatic)
+------------------------------------------
+These are the API endpoints available in your MobSF version:
+
+  GET  /api/v1/dynamic/get_apps          List installed apps
+  POST /api/v1/dynamic/start_analysis    Start dynamic scan
+  POST /api/v1/dynamic/stop_analysis     Stop and generate report
+  POST /api/v1/dynamic/report_json       Get the dynamic report
+  POST /api/v1/dynamic/view_source       View captured source
+
+Example using Python (run from your project venv):
+
+  import requests
+  API_KEY = "eb64e40e2cc60925c4c3d3237142ab93dd72b0c3c1fcd239fc340b2375a5253e"
+  HASH    = "<md5_hash_of_your_apk>"   # from static scan result
+  HEADERS = {"Authorization": API_KEY}
+  BASE    = "http://127.0.0.1:8000"
+
+  # Start
+  r = requests.post(f"{BASE}/api/v1/dynamic/start_analysis",
+                    data={"hash": HASH, "re_install": 1},
+                    headers=HEADERS)
+  print(r.json())
+
+  # ... wait, interact with app on emulator ...
+
+  # Stop
+  r = requests.post(f"{BASE}/api/v1/dynamic/stop_analysis",
+                    data={"hash": HASH}, headers=HEADERS)
+  print(r.json())
+
+  # Get report
+  r = requests.post(f"{BASE}/api/v1/dynamic/report_json",
+                    data={"hash": HASH}, headers=HEADERS)
+  print(r.json())
+
+
+================================================================
+BATCH FILE — START FRIDA WITH ONE CLICK
+================================================================
+
+Save this as:  start_frida.bat
+in your project folder, so you don't have to type all commands
+every time you start the emulator.
+
+---- start_frida.bat ----
+@echo off
+echo Starting frida-server on emulator...
+adb root
+adb push "C:\path\to\frida-server-17.9.10-android-x86" /data/local/tmp/frida-server
+adb shell chmod 755 /data/local/tmp/frida-server
+adb shell "/data/local/tmp/frida-server &"
+echo Done! Testing connection...
+frida-ps -U
+pause
+--------------------------
+
+Change "C:\path\to\" to wherever you saved your frida-server file.
+
+
+================================================================
+WHAT DYNAMIC ANALYSIS CAPTURES (Full List)
+================================================================
+
+Network Traffic
+  - All HTTP requests and responses (full body)
+  - HTTPS traffic DECRYPTED (SSL pinning bypassed by MobSF)
+  - WebSocket connections
+  - API endpoints called by the app
+
+Crypto Operations
+  - Encryption/decryption calls
+  - Hashing (MD5, SHA1, SHA256)
+  - Which keys were used
+
+Storage & Files
+  - SQLite database queries and results
+  - SharedPreferences reads/writes
+  - Files created/read/deleted
+  - Cache operations
+
+Sensitive Data
+  - Clipboard reads
+  - Contacts/SMS/location if accessed
+  - Hardcoded credentials if triggered at runtime
+
+App Behavior
+  - Activities launched
+  - Services started
+  - Broadcast receivers triggered
+  - Intents sent and received
+
+
+================================================================
+TROUBLESHOOTING
+================================================================
+
+Problem : adb devices shows "unauthorized"
+Fix     : On the emulator/phone screen, tap "Allow" when asked
+          to trust the USB debugging connection
+
+Problem : frida-ps -U gives "Unable to connect to remote frida-server"
+Fix     : frida-server is not running. Run Step A6 again.
+          Check: adb shell ps | findstr frida
+
+Problem : frida-server crashes immediately on emulator
+Fix     : Wrong architecture. Check with:
+            adb shell getprop ro.product.cpu.abi
+          Re-download frida-server matching that architecture.
+
+Problem : MobSF shows "Device Not Found" in Dynamic Analysis
+Fix     : 1. Confirm adb devices shows your emulator
+          2. Make sure frida-ps -U lists processes
+          3. Restart MobSF after emulator is running
+
+Problem : "MobSFy Android Runtime" button is missing
+Fix     : You may have already run it. Try clicking
+          "Dynamic Analysis" directly and uploading the APK.
+
+Problem : App installs but crashes immediately on emulator
+Fix     : The APK may require Google Play Services. Use
+          Genymotion with OpenGAPPS, or test a simpler APK first.
+
+Problem : SSL Pinning errors / HTTPS traffic not captured
+Fix     : MobSF handles this automatically via its Frida scripts.
+          Make sure you clicked "MobSFy Android Runtime" first.
+
+Problem : frida-server needs to be started after every reboot
+Fix     : Normal behavior. Use the start_frida.bat file above.
+
+
+================================================================
+QUICK START CHECKLIST
+================================================================
+
+  [ ] Android Studio installed
+  [ ] AVD created: API 27 / x86 / Google APIs (NOT Google Play)
+  [ ] Emulator started and showing home screen
+  [ ] adb devices  ->  shows "emulator-5554  device"
+  [ ] frida-server-17.9.10-android-x86 downloaded
+  [ ] frida-server pushed and running (Step A6 done)
+  [ ] frida-ps -U  ->  shows Android process list
+  [ ] MobSF running at http://127.0.0.1:8000
+  [ ] First time: clicked "MobSFy Android Runtime" in MobSF
+  [ ] Uploaded APK via Dynamic Analysis tab in MobSF
+  [ ] Clicked "Start Dynamic Analysis"
+  [ ] Interacted with app for 2-5 minutes
+  [ ] Clicked "Stop Dynamic Analysis"
+  [ ] Dynamic report generated and visible
+
+
+================================================================
+FRIDA-SERVER DOWNLOAD LINKS (version 17.9.10)
+================================================================
+
+These match the Frida version already installed on your machine.
+
+  x86      (Android Studio emulator / Genymotion):
+  https://github.com/frida/frida/releases/download/17.9.10/frida-server-17.9.10-android-x86.xz
+
+  x86_64   (64-bit Android Studio emulator):
+  https://github.com/frida/frida/releases/download/17.9.10/frida-server-17.9.10-android-x86_64.xz
+
+  arm64    (modern physical phones: Samsung, Pixel, OnePlus):
+  https://github.com/frida/frida/releases/download/17.9.10/frida-server-17.9.10-android-arm64.xz
+
+  arm      (older physical phones):
+  https://github.com/frida/frida/releases/download/17.9.10/frida-server-17.9.10-android-arm.xz
+
+To extract .xz files on Windows: use 7-Zip (https://www.7-zip.org)
+
+
+================================================================

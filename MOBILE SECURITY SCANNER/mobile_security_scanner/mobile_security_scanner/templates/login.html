@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureAPK — Sign In</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #050b18;
+            --bg-secondary: #0a1628;
+            --bg-card: rgba(15, 25, 50, 0.85);
+            --bg-glass: rgba(10, 20, 45, 0.6);
+            --border: rgba(56, 189, 248, 0.15);
+            --border-hover: rgba(56, 189, 248, 0.4);
+            --accent-blue: #38bdf8;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #475569;
+            --glow-blue: rgba(56, 189, 248, 0.15);
+            --font-main: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            background: var(--bg-primary);
+            font-family: var(--font-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* ── Animated background grid ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ── Particle blobs ── */
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 0;
+            animation: blobFloat 12s ease-in-out infinite alternate;
+        }
+        .blob-1 { width: 600px; height: 600px; background: #38bdf8; top: -200px; left: -150px; animation-delay: 0s; }
+        .blob-2 { width: 500px; height: 500px; background: #8b5cf6; bottom: -100px; right: -100px; animation-delay: -4s; }
+        .blob-3 { width: 300px; height: 300px; background: #06b6d4; top: 50%; left: 50%; animation-delay: -8s; }
+        @keyframes blobFloat {
+            from { transform: translate(0,0) scale(1); }
+            to   { transform: translate(30px,-30px) scale(1.05); }
+        }
+
+        /* ── Navbar ── */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 40px; height: 64px;
+            background: rgba(5, 11, 24, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 18px; font-weight: 700; color: var(--text-primary);
+            text-decoration: none;
+        }
+        .nav-brand .logo-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .nav-badge {
+            padding: 4px 12px; border-radius: 20px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16,185,129,0.3);
+            color: #10b981; font-size: 12px; font-weight: 600;
+        }
+        .nav-badge i { margin-right: 5px; }
+
+        /* ── Main wrapper ── */
+        .page-wrapper {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column; align-items: center;
+            padding: 80px 20px 60px;
+            width: 100%;
+        }
+
+        /* ── Login card ── */
+        .login-card {
+            width: 100%; max-width: 440px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 48px 44px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 0 60px rgba(56,189,248,0.06), 0 25px 60px rgba(0,0,0,0.4);
+            transition: box-shadow 0.4s;
+        }
+        .login-card:hover {
+            box-shadow: 0 0 80px rgba(56,189,248,0.1), 0 25px 60px rgba(0,0,0,0.5);
+        }
+
+        /* ── Card header ── */
+        .card-header { text-align: center; margin-bottom: 36px; }
+        .card-header .icon-wrap {
+            width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 20px;
+            background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(139,92,246,0.2));
+            border: 1px solid rgba(56,189,248,0.3);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 0 30px rgba(56,189,248,0.15);
+        }
+        .card-header h2 {
+            font-size: 24px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;
+        }
+        .card-header p { font-size: 14px; color: var(--text-secondary); }
+
+        /* ── Form fields ── */
+        .field { margin-bottom: 20px; }
+        .field label {
+            display: block; font-size: 13px; font-weight: 600;
+            color: var(--text-secondary); margin-bottom: 8px; letter-spacing: 0.3px;
+        }
+        .input-wrap {
+            position: relative; display: flex; align-items: center;
+        }
+        .input-wrap .input-icon {
+            position: absolute; left: 14px;
+            color: var(--text-muted); font-size: 15px;
+            pointer-events: none;
+            transition: color 0.3s;
+        }
+        .input-wrap input {
+            width: 100%; padding: 13px 14px 13px 42px;
+            background: rgba(10, 20, 45, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: var(--font-main);
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-wrap input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+        }
+        .input-wrap input:focus + .input-icon,
+        .input-wrap input:focus ~ .input-icon {
+            color: var(--accent-blue);
+        }
+        .input-wrap input::placeholder { color: var(--text-muted); }
+
+        /* icon always before input in DOM — reorder visually */
+        .input-wrap input { order: 2; }
+        .input-wrap .input-icon { order: 1; }
+
+        /* password toggle */
+        .toggle-pw {
+            position: absolute; right: 14px;
+            background: none; border: none; cursor: pointer;
+            color: var(--text-muted); font-size: 15px;
+            transition: color 0.3s; padding: 0;
+        }
+        .toggle-pw:hover { color: var(--accent-blue); }
+
+        /* ── Error alert ── */
+        .alert {
+            display: flex; align-items: center; gap: 10px;
+            padding: 13px 16px; border-radius: 12px; margin-bottom: 24px;
+            font-size: 13px; font-weight: 500;
+        }
+        .alert-error {
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.3);
+            color: #fca5a5;
+        }
+        .alert-error i { flex-shrink: 0; }
+
+        /* ── Submit button ── */
+        .login-btn {
+            width: 100%; padding: 15px;
+            border: none; border-radius: 14px;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: white; font-size: 15px; font-weight: 700;
+            cursor: pointer; position: relative; overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.3s;
+            box-shadow: 0 4px 30px rgba(14,165,233,0.35);
+            font-family: var(--font-main); letter-spacing: 0.3px;
+            margin-top: 8px;
+        }
+        .login-btn::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(14,165,233,0.5); }
+        .login-btn:hover::before { opacity: 1; }
+        .login-btn:active { transform: translateY(0); }
+        .login-btn .btn-inner {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .login-btn .spinner {
+            display: none; width: 18px; height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white; border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .login-btn.loading .btn-text { display: none; }
+        .login-btn.loading .spinner { display: block; }
+
+        /* ── Security notice ── */
+        .security-notice {
+            display: flex; align-items: center; gap: 8px;
+            justify-content: center; margin-top: 24px;
+            font-size: 12px; color: var(--text-muted);
+        }
+        .security-notice i { color: var(--accent-green); }
+
+        /* ── Footer ── */
+        .footer {
+            margin-top: 40px; text-align: center;
+            color: var(--text-muted); font-size: 13px;
+            position: relative; z-index: 1;
+        }
+        .footer span { color: var(--text-secondary); font-weight: 500; }
+
+        /* ── Responsive ── */
+        @media (max-width: 500px) {
+            .navbar { padding: 0 20px; }
+            .login-card { padding: 32px 24px; }
+        }
+    </style>
+</head>
+<body>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <a href="/login" class="nav-brand">
+        <div class="logo-icon">🛡</div>
+        SecureAPK
+    </a>
+    <div class="nav-right">
+        <div class="nav-badge"><i class="fas fa-circle" style="font-size:8px;"></i> Platform Online</div>
+    </div>
+</nav>
+
+<div class="page-wrapper">
+    <div class="login-card">
+        <div class="card-header">
+            <div class="icon-wrap">🔐</div>
+            <h2>Welcome Back</h2>
+            <p>Sign in to access the Security Scanner</p>
+        </div>
+
+        <!-- Error message -->
+        {% if error %}
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-circle"></i>
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="/login" method="POST" id="loginForm">
+            <div class="field">
+                <label for="username">Username</label>
+                <div class="input-wrap">
+                    <i class="fas fa-user input-icon"></i>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Enter your username"
+                        autocomplete="username"
+                        value="{{ username or '' }}"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="input-wrap">
+                    <i class="fas fa-lock input-icon"></i>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+                    <button type="button" class="toggle-pw" id="togglePw" aria-label="Toggle password visibility">
+                        <i class="fas fa-eye" id="eyeIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="login-btn" id="loginBtn">
+                <div class="btn-inner">
+                    <div class="spinner"></div>
+                    <span class="btn-text"><i class="fas fa-sign-in-alt"></i>&nbsp; Sign In</span>
+                </div>
+            </button>
+        </form>
+
+        <div class="security-notice">
+            <i class="fas fa-shield-halved"></i>
+            Secured platform — authorized personnel only
+        </div>
+    </div>
+
+    <div class="footer">
+        Built with <span>Flask · MobSF · ReportLab</span> — Mobile Security Scanner v2.0
+    </div>
+</div>
+
+<script>
+    // Password visibility toggle
+    const togglePw = document.getElementById('togglePw');
+    const pwInput  = document.getElementById('password');
+    const eyeIcon  = document.getElementById('eyeIcon');
+
+    togglePw.addEventListener('click', () => {
+        const isHidden = pwInput.type === 'password';
+        pwInput.type   = isHidden ? 'text' : 'password';
+        eyeIcon.className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+    });
+
+    // Loading state on submit
+    document.getElementById('loginForm').addEventListener('submit', () => {
+        const btn = document.getElementById('loginBtn');
+        btn.classList.add('loading');
+        btn.disabled = true;
+    });
+</script>
+</body>
+</html>
